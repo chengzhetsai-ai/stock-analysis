@@ -1,0 +1,31 @@
+name: Collect Taiwan stock data
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: Calendar days to backfill (1-90)
+        default: '30'
+  schedule:
+    - cron: '0 12 * * 1-5'
+permissions:
+  contents: write
+concurrency:
+  group: stock-collector
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python collector.py "$DAYS"
+        env:
+          DAYS: ${{ inputs.days || '7' }}
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data
+          git diff --cached --quiet || git commit -m 'Update public stock data'
+          git push
